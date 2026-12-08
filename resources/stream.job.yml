@@ -1,0 +1,30 @@
+resources:
+  jobs:
+    airwar_stream:
+      name: airwar_stream
+      parameters:
+        - name: mode
+          default: replay
+        - name: reset
+          default: "false"
+      # serverless runs Auto Loader with trigger(availableNow=True): each run processes what has landed and stops.
+      # For the demo, unpause the schedule or run the job by hand between producer bursts.
+      schedule:
+        quartz_cron_expression: "0 0/5 * * * ?"
+        timezone_id: Europe/Kyiv
+        pause_status: PAUSED
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: score
+          environment_key: default
+          spark_python_task:
+            python_file: ../scripts/stream_score.py
+            parameters: ["--mode", "{{job.parameters.mode}}", "--reset", "{{job.parameters.reset}}",
+                         "--root", "${workspace.file_path}"]
+      environments:
+        - environment_key: default
+          spec:
+            client: "4"
+            dependencies:
+              - astral
+              - mlflow-skinny
