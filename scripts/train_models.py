@@ -291,37 +291,38 @@ def register_champion(spark, mlflow, task, ch, trva):
     print(f"  registered {name} v{v} as champion ({ch['mname']}, val {ch['val']:.4f})", flush=True)
 
 
+PARTS = ["model_comparison", "reliability", "model_top_features"]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tasks", default="N1,N2,O1,O2,O1L")
+    ap.add_argument("--collect", action="store_true", help="only union the per-task tables into the combined ones")
     ap.add_argument("--no-register", action="store_true")
     ap.add_argument("--root")
     a = ap.parse_args()
     spark = get_spark()
-    mlflow = None
-    if ON_DATABRICKS:
-        import mlflow
-        mlflow.autolog(disable=True)  # Spark ML autologging fails on serverless
-        mlflow.set_registry_uri("databricks-uc")
-        user = spark.sql("select current_user()").first()[0]
-        mlflow.set_experiment(f"/Users/{user}/{MLFLOW_EXPERIMENT}")
-    comps, rels, imps = [], [], []
-    for t in a.tasks.split(","):
-        c, r, i = run_task(spark, t, TASKS[t], mlflow, not a.no_register)
-        comps.append(c)
-        imps.append(i)
-        if r is not None:
-            rels.append(r)
-    import pandas as pd
-    done = a.tasks.split(",")
-    for tbl, parts in [("model_comparison", comps), ("reliability", rels), ("model_top_features", imps)]:
-        if not parts:
-            continue
-        new = pd.concat([p.toPandas() for p in parts])
-        if _exists(spark, tbl):  # keep rows of tasks not rerun
-            old = read(spark, "gold", tbl).toPandas()
-            new = pd.concat([old[~old["task"].isin(done)], new[old.columns]])
-        write(spark.createDataFrame(new), "gold", tbl)
+    tasks = a.tasks.split(",")
+    if not a.collect:
+        mlflow = None
+        if ON_DATABRICKS:
+            import mlflow
+            mlflow.autolog(disable=True)  # Spark ML autologging fails on serverless
+            mlflow.set_registry_uri("databricks-uc")
+            user = spark.sql("select current_user()").first()[0]
+            mlflow.set_experiment(f"/Users/{user}/{MLFLOW_EXPERIMENT}")
+        for t in tasks:
+            # per-task tables, so tasks can run as parallel job tasks; --collect unions them
+            for tbl, part in zip(PARTS, run_task(spark, t, TASKS[t], mlflow, not a.no_register)):
+                if part is not None:
+                    write(part, "gold", f"{tbl}_{t.lower()}")
+    for tbl in PARTS:
+        parts = [read(spark, "gold", f"{tbl}_{t.lower()}") for t in TASKS if _exists(spark, f"{tbl}_{t.lower()}")]
+        if parts:
+            out = parts[0]
+            for x in parts[1:]:
+                out = out.unionByName(x)
+            write(out, "gold", tbl)
     fs = [(lvl, s, c) for lvl in ("national", "oblast") for s in FS.SETS
           for c in FS.feature_columns(read(spark, "gold", "national_day" if lvl == "national" else "oblast_day").columns, lvl, s)]
     write(spark.createDataFrame(fs, "level string, feature_set string, column string"), "gold", "feature_sets")

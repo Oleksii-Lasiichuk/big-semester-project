@@ -134,11 +134,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root")
     ap.parse_args()
+    import time
+    t0 = time.time()
     spark = get_spark()
     d = nights(spark)
+    print(f"[{time.time() - t0:5.0f}s] {len(d)} nights loaded", flush=True)
     g1, r1 = shift_check(d, "moon_illumination", "moon illumination", exclude_lunar=True)
+    print(f"[{time.time() - t0:5.0f}s] moon", flush=True)
     g2, r2 = shift_check(d, "cloud", "night cloud cover")
+    print(f"[{time.time() - t0:5.0f}s] cloud", flush=True)
     g3, r3, verified = diplomacy_checks(spark, d)
+    print(f"[{time.time() - t0:5.0f}s] diplomacy", flush=True)
     groups = pd.concat([g1, g2, g3], ignore_index=True)
     groups["grp"] = groups["grp"].astype(str)
     for c in ["lo", "hi", "big_rate", "mean_launched"]:

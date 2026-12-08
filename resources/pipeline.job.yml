@@ -5,24 +5,40 @@ resources:
       parameters:
         - name: only
           default: reference,alerts,telegram,af,weather,gdelt,context,gold,validate
-        - name: tasks
-          default: N1,N2,O1,O2,O1L
       tasks:
         - task_key: bronze_silver_gold
           environment_key: default
           spark_python_task:
             python_file: ../scripts/run_pipeline.py
             parameters: ["--only", "{{job.parameters.only}}", "--root", "${workspace.file_path}"]
-        - task_key: train_models
-          depends_on:
-            - task_key: bronze_silver_gold
+        # one training task per prediction task, run in parallel (Spark ML over serverless is slow when sequential)
+        - task_key: train_n1
+          depends_on: [{task_key: bronze_silver_gold}]
           environment_key: default
-          spark_python_task:
-            python_file: ../scripts/train_models.py
-            parameters: ["--tasks", "{{job.parameters.tasks}}", "--root", "${workspace.file_path}"]
+          spark_python_task: {python_file: ../scripts/train_models.py, parameters: ["--tasks", "N1", "--root", "${workspace.file_path}"]}
+        - task_key: train_n2
+          depends_on: [{task_key: bronze_silver_gold}]
+          environment_key: default
+          spark_python_task: {python_file: ../scripts/train_models.py, parameters: ["--tasks", "N2", "--root", "${workspace.file_path}"]}
+        - task_key: train_o1
+          depends_on: [{task_key: bronze_silver_gold}]
+          environment_key: default
+          spark_python_task: {python_file: ../scripts/train_models.py, parameters: ["--tasks", "O1", "--root", "${workspace.file_path}"]}
+        - task_key: train_o2
+          depends_on: [{task_key: bronze_silver_gold}]
+          environment_key: default
+          spark_python_task: {python_file: ../scripts/train_models.py, parameters: ["--tasks", "O2", "--root", "${workspace.file_path}"]}
+        - task_key: train_o1l
+          depends_on: [{task_key: bronze_silver_gold}]
+          environment_key: default
+          spark_python_task: {python_file: ../scripts/train_models.py, parameters: ["--tasks", "O1L", "--root", "${workspace.file_path}"]}
+        - task_key: collect_results
+          depends_on: [{task_key: train_n1}, {task_key: train_n2}, {task_key: train_o1}, {task_key: train_o2}, {task_key: train_o1l}]
+          run_if: ALL_DONE
+          environment_key: default
+          spark_python_task: {python_file: ../scripts/train_models.py, parameters: ["--collect", "--root", "${workspace.file_path}"]}
         - task_key: effect_checks
-          depends_on:
-            - task_key: bronze_silver_gold
+          depends_on: [{task_key: bronze_silver_gold}]
           environment_key: default
           spark_python_task:
             python_file: ../scripts/effect_checks.py
