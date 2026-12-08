@@ -88,7 +88,7 @@ def main():
     if "gold" in steps:
         names = ["af_nightly", "alerts_oblast_hourly", "strikes_on_russia", "casualty_daily", "energy_events",
                  "diplomacy_daily", "gdelt_daily", "gdelt_oblast_daily", "dim_night", "holidays", "diplomacy_calendar",
-                 "dim_oblast", "weather_night", "tg_events"]
+                 "dim_oblast", "weather_night", "tg_events", "tg_posts"]
         s = {n: read(spark, "silver", n) for n in names}
         nat = write(gold.national_day(spark, s), "gold", "national_day")
         write(gold.oblast_day(spark, s, nat), "gold", "oblast_day")

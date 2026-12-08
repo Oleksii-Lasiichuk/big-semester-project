@@ -92,6 +92,12 @@ def run(spark):
     r.append(_unique(obl, "oblast_day", ["day", "oblast_id"]))
     n_obl = obl.select("oblast_id").distinct().count()
     r.append(_res("oblast_day", "24 oblasts", n_obl == 24, f"{n_obl} oblasts"))
+    from .gold import in_alert_gap
+    gap_vals = obl.where(in_alert_gap() & F.col("alert_hours_share").isNotNull()).count()
+    r.append(_res("oblast_day", "alerts null in source gap", gap_vals == 0, f"{gap_vals} non-null rows in gap"))
+    bad_y = obl.where("y_next_night_alert is not null and y_next_night_alert not in (0, 1)").count()
+    pos = obl.where("y_next_night_alert = 1").count() / max(1, obl.where("y_next_night_alert is not null").count())
+    r.append(_res("oblast_day", "y_next_night_alert is binary", bad_y == 0, f"{bad_y} bad, positive rate {pos:.3f}"))
 
     # weather
     w = t("silver", "weather_night")

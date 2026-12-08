@@ -14,7 +14,10 @@ RAW_DIR = os.environ.get("PIPELINE_RAW_DIR",
 def get_spark():
     from pyspark.sql import SparkSession
     if ON_DATABRICKS:
-        return SparkSession.builder.getOrCreate()
+        spark = SparkSession.builder.getOrCreate()
+        # Kyiv wall-clock times (report days, Telegram post windows) use from_utc_timestamp, which needs a UTC session
+        spark.conf.set("spark.sql.session.timeZone", "UTC")
+        return spark
     java21 = "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home"
     if os.path.isdir(java21):
         os.environ.setdefault("JAVA_HOME", java21)

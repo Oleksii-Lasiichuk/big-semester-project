@@ -421,12 +421,21 @@ def holidays(spark):
 
 
 def diplomacy_calendar(spark):
+    """Hand-curated events. `announced` = first day the event was publicly known; a countdown to the event may only be
+    used from that day on. Without a verified announcement date: elections a year ahead, summits and talks 2 days
+    ahead (conservative), everything else only on the day it happens."""
     import csv
     from .io import ROOT
+    lead_days = {"election": 365, "summit": 2, "talks": 2}
+    rows = []
     with open(ROOT / "data_ref" / "diplomacy_events.csv", encoding="utf-8") as f:
-        rows = [(date.fromisoformat(r["date"]), r["event"], r["type"], r["actors"].split(";"), r["verified"] == "yes")
-                for r in csv.DictReader(f)]
-    return spark.createDataFrame(rows, "date date, event string, type string, actors array<string>, verified boolean")
+        for r in csv.DictReader(f):
+            d = date.fromisoformat(r["date"])
+            ann = date.fromisoformat(r["announced"]) if r.get("announced") else d - timedelta(days=lead_days.get(r["type"], 0))
+            rows.append((d, r["event"], r["type"], r["actors"].split(";"), r["verified"] == "yes", ann, ann < d,
+                         r.get("source") or None))
+    return spark.createDataFrame(rows, "date date, event string, type string, actors array<string>, verified boolean, "
+                                       "announced date, scheduled boolean, source string")
 
 
 def diplomacy_daily(events):
