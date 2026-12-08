@@ -66,13 +66,16 @@ def shift_check(d, col, name, exclude_lunar=False):
     shifts = [s for s in range(14, 91)] + [-s for s in range(14, 91)]
     if exclude_lunar:
         shifts = [s for s in shifts if min(abs(s - LUNAR * k) for k in range(-4, 5)) > 4]
-    stats = []
-    for _ in range(N_PLACEBO):
-        s = int(RNG.choice(shifts))
-        x = ok.copy()
-        x[col] = series.shift(s).reindex(x.index)
-        x = x[x[col].notna()]
-        stats.append(quarter_stat(x, col))
+    cache = {}  # the statistic depends only on the shift, so compute it once per shift
+
+    def shifted(s):
+        if s not in cache:
+            x = ok.copy()
+            x[col] = series.shift(s).reindex(x.index)
+            cache[s] = quarter_stat(x[x[col].notna()], col)
+        return cache[s]
+
+    stats = [shifted(int(RNG.choice(shifts))) for _ in range(N_PLACEBO)]
     return groups, placebo_row(name, "big-attack rate, top minus bottom quarter", obs, np.array(stats), len(ok))
 
 
@@ -107,6 +110,8 @@ def diplomacy_checks(spark, d):
     all_ev = set(cal.date)
     lo, hi = launched.index.min() + pd.Timedelta(days=7), launched.index.max() - pd.Timedelta(days=7)
     candidates = [x for x in launched.index if lo <= x <= hi and all(abs((x - e).days) > 7 for e in all_ev)]
+    # before/after difference of every candidate date, computed once (NaN where a window has < 4 nights)
+    cand_diff = np.array([(lambda v: v[0] if len(v) else np.nan)(window_diff(launched, [c])) for c in candidates])
     for name, ev in sets.items():
         ev = ev[(ev.date >= lo) & (ev.date <= hi)]
         diffs = window_diff(launched, ev.date)
@@ -116,7 +121,8 @@ def diplomacy_checks(spark, d):
         stats = []
         for _ in range(N_PLACEBO):
             pick = RNG.choice(len(candidates), size=len(diffs), replace=False)
-            x = window_diff(launched, [candidates[i] for i in pick])
+            x = cand_diff[pick]
+            x = x[~np.isnan(x)]  # dates without enough nights drop out, as in window_diff
             stats.append(x.mean() if len(x) else np.nan)
         rows.append(placebo_row(f"diplomacy: {name}", "mean launched, 7 nights after minus 7 before", obs,
                                 np.array(stats), len(diffs), f"{DIP_START}..{EFFECT_END}"))
