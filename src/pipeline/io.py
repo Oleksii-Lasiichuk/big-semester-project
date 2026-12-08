@@ -49,3 +49,11 @@ def read(spark, layer, name):
     if ON_DATABRICKS:
         return spark.table(table_name(layer, name))
     return spark.read.parquet(str(LOCAL_LAKE / layer / name))
+
+
+def materialize(df, name):
+    """Cache a DataFrame: .cache() locally; serverless has no cache/persist, so write a scratch Delta table instead."""
+    if not ON_DATABRICKS:
+        return df.cache()
+    df.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(table_name("gold", f"_tmp_{name}"))
+    return df.sparkSession.table(table_name("gold", f"_tmp_{name}"))

@@ -5,18 +5,27 @@ resources:
       parameters:
         - name: only
           default: reference,alerts,telegram,af,weather,gdelt,context,gold,validate
+        - name: tasks
+          default: N1,N2,O1,O2,O1L
       tasks:
         - task_key: bronze_silver_gold
           environment_key: default
           spark_python_task:
             python_file: ../scripts/run_pipeline.py
             parameters: ["--only", "{{job.parameters.only}}", "--root", "${workspace.file_path}"]
-        - task_key: train_baseline
+        - task_key: train_models
           depends_on:
             - task_key: bronze_silver_gold
           environment_key: default
           spark_python_task:
-            python_file: ../scripts/train_baseline.py
+            python_file: ../scripts/train_models.py
+            parameters: ["--tasks", "{{job.parameters.tasks}}", "--root", "${workspace.file_path}"]
+        - task_key: effect_checks
+          depends_on:
+            - task_key: bronze_silver_gold
+          environment_key: default
+          spark_python_task:
+            python_file: ../scripts/effect_checks.py
             parameters: ["--root", "${workspace.file_path}"]
       environments:
         - environment_key: default
