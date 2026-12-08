@@ -26,7 +26,7 @@ FIXED = [
 ]
 
 
-def holidays(years=range(2022, 2027)):
+def holidays(years=range(2022, 2028)):
     rows = []
     for y in years:
         for m, d, name, c, y0, y1 in FIXED:

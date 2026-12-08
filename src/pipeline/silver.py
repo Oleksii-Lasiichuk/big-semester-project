@@ -338,7 +338,7 @@ def dim_night(spark, start=date(2022, 2, 24), end=None):
     from zoneinfo import ZoneInfo
     tz = ZoneInfo(KYIV)
     kyiv = LocationInfo("Kyiv", "Ukraine", KYIV, 50.45, 30.52)
-    end = end or date.today()
+    end = end or date.today() + timedelta(days=3)  # a few days ahead so the next night is always covered
     rows, d = [], start
     while d <= end:
         prev = d - timedelta(days=1)
