@@ -43,9 +43,10 @@ def main():
         good, q = silver.alerts(b, read(spark, "silver", "dim_oblast"))
         a = write(good, "silver", "alerts")
         write(q, "silver", "quarantine_alerts")
-        iv = write(silver.alerts_oblast_intervals(a), "silver", "alerts_oblast_intervals")
+        red = silver.counted_alerts(a)
+        iv = write(silver.alerts_oblast_intervals(red), "silver", "alerts_oblast_intervals")
         rd = write(silver.dim_raion(a), "silver", "dim_raion")
-        riv = write(silver.alerts_raion_intervals(a, rd), "silver", "alerts_raion_intervals")
+        riv = write(silver.alerts_raion_intervals(red, rd), "silver", "alerts_raion_intervals")
         write(silver.alerts_oblast_hourly(iv, riv, rd), "silver", "alerts_oblast_hourly")
         log("alerts")
 

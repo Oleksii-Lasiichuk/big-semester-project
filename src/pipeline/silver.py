@@ -40,8 +40,12 @@ def dim_ru_region(spark):
 
 # ------------------------------------------------------------------ alerts
 def alerts(bronze, dim_obl):
+    """From 2026-11-01 the source labels alerts red or yellow (a new, shorter warning level).
+    Earlier alerts have no label and are all red; only red alerts are counted downstream (see counted_alerts)."""
     fmt = "yyyy-MM-dd HH:mm:ssXXX"
+    lvl = F.col("alert_level") if "alert_level" in bronze.columns else F.lit(None).cast("string")
     a = (bronze.select(F.col("oblast").alias("name_en"), "raion", "hromada", "level",
+                       F.coalesce(lvl, F.lit("red")).alias("alert_level"),
                        F.to_timestamp("started_at", fmt).alias("started_utc"),
                        F.to_timestamp("finished_at", fmt).alias("finished_utc"))
          .join(dim_obl.select("oblast_id", "name_en"), "name_en", "left")
@@ -56,6 +60,11 @@ def alerts(bronze, dim_obl):
             .withColumn("alert_id", F.sha2(F.concat_ws("|", *[F.coalesce(F.col(c).cast("string"), F.lit("")) for c in key]), 256))
             .withColumn("report_day", report_day("started_utc")))
     return good, q
+
+
+def counted_alerts(alerts_df):
+    """Alerts that enter hours and intervals: red only (yellow warnings exist only from Nov 2026)."""
+    return alerts_df.where(F.col("alert_level") == "red")
 
 
 def merge_intervals(df, keys):
