@@ -1,43 +1,43 @@
-date,event,type,actors,verified
-2022-02-24,Full-scale invasion begins,military_milestone,Russia,no
-2022-02-28,First Ukraine-Russia talks in Belarus,talks,Ukraine;Russia,no
-2022-03-29,Istanbul talks,talks,Ukraine;Russia;Turkey,no
-2022-09-21,Russia announces partial mobilisation,military_milestone,Putin,no
-2022-09-30,Russia declares annexation of four oblasts,political,Putin,no
-2022-10-08,Crimean bridge explosion,military_milestone,Ukraine,no
-2022-11-11,Kherson liberated,military_milestone,Ukraine,no
-2022-12-21,Zelensky visits Washington,visit,Zelensky;Biden,no
-2023-02-20,Biden visits Kyiv,visit,Biden;Zelensky,no
-2023-06-06,Kakhovka dam destroyed,military_milestone,Russia,no
-2023-06-24,Wagner mutiny,political,Prigozhin,no
-2023-07-11,NATO summit in Vilnius,summit,NATO,no
-2023-07-17,Russia leaves the Black Sea Grain Initiative,political,Russia,no
-2024-03-17,Russian presidential election,election,Putin,no
-2024-06-15,Peace summit in Switzerland,summit,Ukraine;EU;US,no
-2024-07-09,NATO summit in Washington,summit,NATO,no
-2024-08-06,Ukrainian incursion into Kursk oblast,military_milestone,Ukraine,no
-2024-11-05,US presidential election,election,Trump,no
-2024-11-19,First ATACMS strike on Russian territory reported,military_milestone,Ukraine;US,no
-2024-11-21,Oreshnik missile strike on Dnipro,military_milestone,Russia,no
-2025-01-20,Trump inauguration,political,Trump,no
-2025-02-12,Trump-Putin phone call,call,Trump;Putin,no
-2025-02-18,US-Russia talks in Riyadh,talks,US;Russia,no
-2025-02-28,Trump-Zelensky meeting in the Oval Office,visit,Trump;Zelensky,no
-2025-03-03,US pauses military aid to Ukraine,aid,US,no
-2025-03-11,US-Ukraine talks in Jeddah; aid resumed,talks,US;Ukraine,no
-2025-03-18,Trump-Putin phone call on energy strike moratorium,call,Trump;Putin,no
-2025-04-19,Russia announces Easter truce,ceasefire,Putin,no
-2025-05-08,Russia's declared Victory Day truce begins,ceasefire,Putin,no
-2025-05-16,Direct Ukraine-Russia talks in Istanbul,talks,Ukraine;Russia;Turkey,no
-2025-05-19,Trump-Putin phone call,call,Trump;Putin,no
-2025-06-01,Operation Spiderweb,military_milestone,Ukraine,no
-2025-06-02,Second round of Istanbul talks,talks,Ukraine;Russia,no
-2025-07-14,Trump sets 50-day deadline for Russia,ultimatum,Trump,no
-2025-07-23,Third round of Istanbul talks,talks,Ukraine;Russia,no
-2025-07-28,Trump shortens deadline to 10-12 days,ultimatum,Trump,no
-2025-08-15,Trump-Putin summit in Alaska,summit,Trump;Putin,no
-2025-08-18,Zelensky and European leaders at the White House,visit,Trump;Zelensky;EU,no
-2025-10-16,Trump-Putin phone call; Budapest summit announced,call,Trump;Putin,no
-2025-10-17,Zelensky at the White House,visit,Trump;Zelensky,no
-2025-10-22,US sanctions on Rosneft and Lukoil,sanctions,US,no
-2025-11-23,Talks in Geneva on the US peace plan,talks,US;Ukraine,no
+date,event,type,actors,verified,announced,source,note
+2022-02-24,Full-scale invasion begins,military_milestone,Russia,yes,,https://en.wikipedia.org/wiki/Russian_invasion_of_Ukraine,
+2022-02-28,First Ukraine-Russia talks in Belarus,talks,Ukraine;Russia,yes,2022-02-27,https://en.wikipedia.org/wiki/2022_Russia%E2%80%93Ukraine_peace_negotiations,talks agreed on 27 Feb
+2022-03-29,Istanbul talks,talks,Ukraine;Russia;Turkey,yes,,https://en.wikipedia.org/wiki/2022_Russia%E2%80%93Ukraine_peace_negotiations,
+2022-09-21,Russia announces partial mobilisation,military_milestone,Putin,yes,,https://en.wikipedia.org/wiki/2022_Russian_mobilization,
+2022-09-30,Russia declares annexation of four oblasts,political,Putin,yes,,https://en.wikipedia.org/wiki/Russian_annexation_of_Donetsk%2C_Kherson%2C_Luhansk_and_Zaporizhzhia_oblasts,
+2022-10-08,Crimean bridge explosion,military_milestone,Ukraine,yes,,https://en.wikipedia.org/wiki/2022_Crimean_Bridge_explosion,
+2022-11-11,Kherson liberated,military_milestone,Ukraine,yes,,https://en.wikipedia.org/wiki/2022_Kherson_counteroffensive,
+2022-12-21,Zelensky visits Washington,visit,Zelensky;Biden,yes,,https://en.wikipedia.org/wiki/2022_visit_by_Volodymyr_Zelenskyy_to_the_United_States,disclosed the day before
+2023-02-20,Biden visits Kyiv,visit,Biden;Zelensky,yes,,https://en.wikipedia.org/wiki/2023_visit_by_Joe_Biden_to_Ukraine,unannounced trip
+2023-06-06,Kakhovka dam destroyed,military_milestone,Russia,yes,,https://en.wikipedia.org/wiki/Destruction_of_the_Kakhovka_Dam,
+2023-06-24,Wagner mutiny,political,Prigozhin,yes,,https://en.wikipedia.org/wiki/Wagner_Group_rebellion,began late on 23 Jun Kyiv time
+2023-07-11,NATO summit in Vilnius,summit,NATO,yes,2022-06-30,https://en.wikipedia.org/wiki/2023_Vilnius_summit,host and dates set at the 2022 Madrid summit
+2023-07-17,Russia leaves the Black Sea Grain Initiative,political,Russia,yes,,https://en.wikipedia.org/wiki/Black_Sea_Grain_Initiative,
+2024-03-17,Russian presidential election,election,Putin,yes,2023-12-08,https://en.wikipedia.org/wiki/2024_Russian_presidential_election,voting 15-17 Mar; date set Dec 2023
+2024-06-15,Peace summit in Switzerland,summit,Ukraine;EU;US,yes,2024-04-10,https://en.wikipedia.org/wiki/June_2024_Ukraine_peace_summit,15-16 Jun Buergenstock; dates announced 10 Apr
+2024-07-09,NATO summit in Washington,summit,NATO,yes,2023-07-12,https://en.wikipedia.org/wiki/2024_Washington_summit,9-11 Jul
+2024-08-06,Ukrainian incursion into Kursk oblast,military_milestone,Ukraine,yes,,https://en.wikipedia.org/wiki/2024_Kursk_offensive,
+2024-11-05,US presidential election,election,Trump,yes,2023-11-05,https://en.wikipedia.org/wiki/2024_United_States_presidential_election,fixed date
+2024-11-19,First ATACMS strike on Russian territory reported,military_milestone,Ukraine;US,yes,,https://en.wikipedia.org/wiki/MGM-140_ATACMS,Bryansk oblast
+2024-11-21,Oreshnik missile strike on Dnipro,military_milestone,Russia,yes,,https://en.wikipedia.org/wiki/Oreshnik_(missile),
+2025-01-20,Trump inauguration,political,Trump,yes,2024-11-06,https://en.wikipedia.org/wiki/Second_inauguration_of_Donald_Trump,fixed date after the election
+2025-02-12,Trump-Putin phone call,call,Trump;Putin,yes,,https://meduza.io/en/news/2025/02/12/trump-and-putin-hold-phone-call-cnn,made public after the call
+2025-02-18,US-Russia talks in Riyadh,talks,US;Russia,yes,2025-02-16,https://www.axios.com/2025/02/16/us-russia-meeting-ukraine-war-expected-tuesday,
+2025-02-28,Trump-Zelensky meeting in the Oval Office,visit,Trump;Zelensky,yes,2025-02-26,https://www.pravda.com.ua/eng/news/2025/02/26/7500304/,
+2025-03-04,US pauses military aid to Ukraine,aid,US,yes,,https://www.pravda.com.ua/eng/news/2025/03/04/7501146/,reported on the evening of 3 Mar US time = 4 Mar Kyiv (was 2025-03-03)
+2025-03-11,US-Ukraine talks in Jeddah; aid resumed,talks,US;Ukraine,yes,2025-03-09,https://www.pravda.com.ua/eng/news/2025/03/9/7501996/,
+2025-03-18,Trump-Putin phone call on energy strike moratorium,call,Trump;Putin,yes,2025-03-17,https://www.goodmorningamerica.com/news/story/trump-putin-speak-tuesday-trump-seeks-end-ukraine-119862975,
+2025-04-19,Russia announces Easter truce,ceasefire,Putin,yes,,https://en.wikipedia.org/wiki/Peace_negotiations_in_the_Russo-Ukrainian_war_(2022%E2%80%93present),announced and started the same day
+2025-05-08,Russia's declared Victory Day truce begins,ceasefire,Putin,yes,2025-04-28,https://meduza.io/en/news/2025/04/28/kremlin-announces-ceasefire-from-may-8-10-to-mark-russia-s-victory-day-holiday,
+2025-05-16,Direct Ukraine-Russia talks in Istanbul,talks,Ukraine;Russia;Turkey,yes,2025-05-11,https://www.themoscowtimes.com/2025/05/16/russia-and-ukraine-resume-direct-talks-for-first-time-since-2022-a89098,proposed by Putin on 11 May for 15 May
+2025-05-19,Trump-Putin phone call,call,Trump;Putin,yes,2025-05-17,https://en.wikipedia.org/wiki/Peace_negotiations_in_the_Russo-Ukrainian_war_(2022%E2%80%93present),
+2025-06-01,Operation Spiderweb,military_milestone,Ukraine,yes,,https://en.wikipedia.org/wiki/Operation_Spiderweb,
+2025-06-02,Second round of Istanbul talks,talks,Ukraine;Russia,yes,2025-05-28,https://www.aljazeera.com/news/2025/5/28/russia-proposes-new-round-of-istanbul-talks-ukraine-yet-to-respond,
+2025-07-14,Trump sets 50-day deadline for Russia,ultimatum,Trump,yes,,https://www.aljazeera.com/news/2025/7/28/trump-gives-russia-10-or-12-days-to-end-war-on-ukraine,
+2025-07-23,Third round of Istanbul talks,talks,Ukraine;Russia,yes,2025-07-21,https://www.yahoo.com/news/third-round-ukraine-russia-peace-180514570.html,
+2025-07-28,Trump shortens deadline to 10-12 days,ultimatum,Trump,yes,,https://www.aljazeera.com/news/2025/7/28/trump-gives-russia-10-or-12-days-to-end-war-on-ukraine,
+2025-08-15,Trump-Putin summit in Alaska,summit,Trump;Putin,yes,2025-08-09,https://www.opb.org/article/2025/08/08/trump-says-he-will-host-putin-in-alaska-on-aug-15-for-ukraine-summit/,announced late 8 Aug US time
+2025-08-18,Zelensky and European leaders at the White House,visit,Trump;Zelensky;EU,yes,2025-08-16,https://www.yahoo.com/news/articles/trump-zelensky-meet-monday-white-104639984.html,
+2025-10-16,Trump-Putin phone call; Budapest summit announced,call,Trump;Putin,yes,,https://www.axios.com/2025/10/16/trump-putin-call-zelensky-meeting,
+2025-10-17,Zelensky at the White House,visit,Trump;Zelensky,yes,2025-10-13,https://english.nv.ua/amp/trump-to-host-zelenskyy-in-washington-on-oct-17-50552340.html,
+2025-10-22,US sanctions on Rosneft and Lukoil,sanctions,US,yes,,https://content.govdelivery.com/accounts/USTREAS/bulletins/3f8422d,
+2025-11-23,Talks in Geneva on the US peace plan,talks,US;Ukraine,yes,2025-11-22,https://www.pravda.com.ua/eng/news/2025/11/22/8008518,
