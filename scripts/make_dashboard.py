@@ -45,12 +45,12 @@ SELECT lp.night_of, lp.name_en AS oblast, round(lp.p_night_alert, 3) AS p_night_
 FROM lp LEFT JOIN {G}.oblast_day o ON o.day = lp.day AND o.oblast_id = lp.oblast_id
 WHERE rn = 1 ORDER BY lp.night_of DESC, p_night_alert DESC""",
     # ---------------- Model
-    "cmp_auc": f"""
-SELECT task, feature_set, model, round(value, 3) AS roc_auc
-FROM {G}.model_comparison WHERE metric = 'roc_auc' AND horizon = 'forecast_18' AND task IN ('O1', 'N1')""",
-    "cmp_mae": f"""
-SELECT task, feature_set, model, round(value, 3) AS mae
-FROM {G}.model_comparison WHERE metric = 'mae' AND task IN ('O2', 'N2')""",
+    **{f"cmp_auc_{t.lower()}": f"""
+SELECT feature_set, model, round(value, 3) AS roc_auc
+FROM {G}.model_comparison WHERE metric = 'roc_auc' AND horizon = 'forecast_18' AND task = '{t}'""" for t in ("O1", "N1")},
+    **{f"cmp_mae_{t.lower()}": f"""
+SELECT feature_set, model, round(value, 3) AS mae
+FROM {G}.model_comparison WHERE metric = 'mae' AND horizon = 'forecast_18' AND task = '{t}'""" for t in ("O2", "N2")},
     "cmp_table": f"""
 SELECT task, horizon, feature_set, model,
        round(max(CASE WHEN metric = 'roc_auc' THEN value END), 3) AS roc_auc,
@@ -106,14 +106,15 @@ def widget(name, ds, fields, spec, pos):
 
 
 def text(name, lines, pos):
-    return {"widget": {"name": name, "multilineTextboxSpec": {"lines": lines}}, "position": pos}
+    # Lakeview joins the lines verbatim; add blank lines so markdown keeps the heading and paragraphs apart
+    return {"widget": {"name": name, "multilineTextboxSpec": {"lines": [ln + "\n\n" for ln in lines]}}, "position": pos}
 
 
 def frame(title):
     return {"showTitle": True, "title": title}
 
 
-def bar(name, ds, x, y, title, pos, color=None, horizontal=False):
+def bar(name, ds, x, y, title, pos, color=None, horizontal=False, group=True):
     enc = {"x": {"fieldName": x, "scale": {"type": "categorical"}}, "y": {"fieldName": y, "scale": {"type": "quantitative"}}}
     if horizontal:
         enc = {"x": {"fieldName": y, "scale": {"type": "quantitative"}},
@@ -122,7 +123,10 @@ def bar(name, ds, x, y, title, pos, color=None, horizontal=False):
     if color:
         enc["color"] = {"fieldName": color, "scale": {"type": "categorical"}}
         fields.append(color)
-    return widget(name, ds, fields, {"version": 3, "widgetType": "bar", "encodings": enc, "frame": frame(title)}, pos)
+    spec = {"version": 3, "widgetType": "bar", "encodings": enc, "frame": frame(title)}
+    if color and group:
+        spec["mark"] = {"layout": "group"}
+    return widget(name, ds, fields, spec, pos)
 
 
 def line(name, ds, x, y, color, title, pos, xtype="temporal"):
@@ -132,7 +136,7 @@ def line(name, ds, x, y, color, title, pos, xtype="temporal"):
 
 
 def table(name, ds, cols, title, pos):
-    spec = {"version": 1, "widgetType": "table",
+    spec = {"version": 2, "widgetType": "table",
             "encodings": {"columns": [{"fieldName": c, "displayName": c} for c in cols]}, "frame": frame(title)}
     return widget(name, ds, cols, spec, pos)
 
@@ -156,8 +160,8 @@ def pages():
         table("t_meta", "live_national", ["night_of", "mode", "data_until", "scored_at", "model_o1", "model_n1"],
               "Last scoring", P(4, 2, 2, 3)),
         bar("b_obl", "live_oblast", "oblast", "p_night_alert", "P(night alert) by oblast", P(0, 5, 3, 10), horizontal=True),
-        line("l_replay", "replay_nights", "night_of", "value", "series", "Replay: predicted vs actual share of oblasts with a night alert",
-             P(3, 5, 3, 5)),
+        bar("b_replay", "replay_nights", "night_of", "value", "Replay: predicted vs actual share of oblasts with a night alert",
+            P(3, 5, 3, 5), color="series"),
         table("t_outcomes", "replay_outcomes", ["night_of", "oblast", "p_night_alert", "actual_alert_hours", "outcome"],
               "Replay: hits and misses (threshold 0.5)", P(3, 10, 3, 5)),
     ]
@@ -166,19 +170,24 @@ def pages():
                          "A calendar + nature, B fair model (+ own history), C context (+ GDELT, diplomacy, strikes, energy, "
                          "casualties), D channel model (+ Telegram counts), D+ (+ warning posts 12:00-18:00). "
                          "Baselines: persistence, 7-day mean, climatology, rule (N1)."], P(0, 0, 6, 2)),
-        bar("b_auc", "cmp_auc", "feature_set", "roc_auc", "ROC-AUC by feature set (O1 oblast night alert, N1 massive attack)",
+        bar("b_auc_o1", "cmp_auc_o1", "feature_set", "roc_auc", "ROC-AUC, O1 oblast night alert (higher is better)",
             P(0, 2, 3, 6), color="model"),
-        bar("b_mae", "cmp_mae", "feature_set", "mae", "MAE by feature set (O2 alert hours, N2 launched)", P(3, 2, 3, 6), color="model"),
+        bar("b_auc_n1", "cmp_auc_n1", "feature_set", "roc_auc", "ROC-AUC, N1 massive attack (higher is better)",
+            P(3, 2, 3, 6), color="model"),
+        bar("b_mae_o2", "cmp_mae_o2", "feature_set", "mae", "MAE, O2 next-day alert hours (lower is better)",
+            P(0, 8, 3, 6), color="model"),
+        bar("b_mae_n2", "cmp_mae_n2", "feature_set", "mae", "MAE, N2 launched drones + missiles (lower is better)",
+            P(3, 8, 3, 6), color="model"),
         table("t_cmp", "cmp_table", ["task", "horizon", "feature_set", "model", "roc_auc", "pr_auc", "brier", "mae", "n_test"],
-              "All results (forecast_18 = known at 18:00; nowcast_24 = midnight nowcast)", P(0, 8, 6, 8)),
+              "All results (forecast_18 = known at 18:00; nowcast_24 = midnight nowcast)", P(0, 14, 6, 8)),
         line("l_o1", "o1_over_time", "day", "value", "series", "O1 over the test period: share of oblasts with a night alert",
-             P(0, 16, 3, 6)),
-        line("l_n2", "n2_over_time", "day", "value", "series", "N2 over the test period: launched drones + missiles", P(3, 16, 3, 6)),
+             P(0, 22, 3, 6)),
+        line("l_n2", "n2_over_time", "day", "value", "series", "N2 over the test period: launched drones + missiles", P(3, 22, 3, 6)),
         line("l_rel", "reliability", "mean_predicted", "observed_rate", "model", "Reliability (set B): observed rate by predicted bin",
-             P(0, 22, 3, 6), xtype="quantitative"),
-        table("t_top", "top_features", ["task", "model", "rank", "feature", "importance"], "Top features, set B", P(3, 22, 3, 6)),
+             P(0, 28, 3, 6), xtype="quantitative"),
+        table("t_top", "top_features", ["task", "model", "rank", "feature", "importance"], "Top features, set B", P(3, 28, 3, 6)),
         table("t_eff", "effects", ["check", "statistic", "observed", "placebo_mean", "placebo_p05", "placebo_p95", "p_value", "n",
-                                   "calendar_verified"], "Effect checks vs placebo dates", P(0, 28, 6, 4)),
+                                   "calendar_verified"], "Effect checks vs placebo dates", P(0, 34, 6, 5)),
     ]
     data = [
         text("d_title", ["## Data: sources, sizes, validation",
