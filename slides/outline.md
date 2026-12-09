@@ -124,7 +124,11 @@ named after its morning. Prediction at 18:00 on day d is for the night that star
   into a Unity Catalog volume; Auto Loader ingests; the scorer rebuilds features and scores with the champions.
 - Replay test: 72 hourly alert files + weather + Air Force for 2026-11-20 … 23 → night of 2026-11-23 scored for
   24 oblasts with `night_alert_o1` v1 and `big_attack_n1` v2 (east/front 0.91–0.97, west 0.17–0.22).
-- Live mode: <fill after live run: night, top oblasts>.
+- Live mode (run 2026-12-09 11:00 Kyiv): latest Vadimkin CSV (1,009 alerts in 3 days, newest 2026-12-08 11:11 UTC),
+  Open-Meteo forecast (1,944 hourly rows), Air Force reports (129 and 76 launched on the last two nights)
+  → tonight (night ending 2026-12-10): Kharkiv, Donetsk, Zaporizhzhia, Dnipro 0.94; Sumy 0.78, Chernihiv 0.78;
+  west 0.26–0.29; massive attack 0.18. Flagged "features incomplete": the alert CSV lags about one day.
+  On the day of the talk, compare with what happened that night.
 - Dashboard: *Tonight* (map/bar per oblast, replay vs actual), *Model* (ablation, baselines, reliability,
   top features, effect checks), *Data* (sizes, validation).
 - Demo: show the dashboard, run one producer burst + `airwar_stream`, refresh.
