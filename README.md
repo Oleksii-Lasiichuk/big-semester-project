@@ -149,7 +149,7 @@ flowchart LR
     N --> O
     S1 & S2 & S4 & S5 --> O
 
-    O & N -->|train_baseline.py| M[Spark ML GBT<br/>+ MLflow]
+    O & N -->|train_models.py| M[Spark ML LR + GBT<br/>+ MLflow + UC registry]
 ```
 
 The same code runs in two modes, switched automatically by [`src/pipeline/io.py`](src/pipeline/io.py):
@@ -227,20 +227,56 @@ The silver layer does not take the model's output at face value:
 
 ## Modelling
 
-[`scripts/train_baseline.py`](scripts/train_baseline.py) trains Spark ML **gradient-boosted trees** on the gold tables, using a **time split** (default: test from `2025-10-01`):
+[`scripts/train_models.py`](scripts/train_models.py) trains Spark ML models for four tasks. A row is day *d*, known at 18:00 Kyiv time; the target is the night that starts then.
 
-| Task | Table | Target | Baselines |
+| Id | Level | Target | Type |
 |---|---|---|---|
-| `national` | `national_day` (nights with `af_quality = 'ok'`) | next night's launched drones + missiles | persistence (today's value), 7-day mean |
-| `oblast` | `oblast_day` | next day's alert hours (raion-share measure) | persistence, 7-day mean |
+| N1 | national | next night is a massive attack (launched ≥ 300) | classification |
+| N2 | national | next night's launched drones + missiles (model on `log1p`) | regression |
+| O1 | oblast | next night (18:00–07:00) has ≥ 1 h of alert (raion share) | classification |
+| O2 | oblast | next day's alert hours (raion share) | regression |
+| O1L | oblast | alerts 00:00–07:00 ≥ 1 h (target of the midnight nowcast) | classification |
 
-Trees cannot extrapolate a level that keeps growing, so the GBT is trained on the **residual from the 7-day mean**. Reported metrics are MAE for the GBT and both baselines, plus the top-15 feature importances. On Databricks, parameters, metrics and importances are logged to MLflow.
+**Feature sets** ([`src/pipeline/features.py`](src/pipeline/features.py)), each adding to the previous one:
+
+| Set | Adds |
+|---|---|
+| A | calendar and nature of the predicted night (`nn_*`: moon, darkness, weekday, holidays, weather), oblast geography |
+| B | **fair model**: own history (today's and past alerts, Air Force counts, days since a massive attack) |
+| C | context: GDELT, announced diplomacy events, strikes on Russia, energy, casualties (all lagged) |
+| D | channel model: Telegram-derived counts (attack posts, LLM diplomacy counts; lagged) |
+| D+ | warning posts on @ssternenko / @lachentyt 12:00–18:00 Kyiv time today |
+| B24, D+24 | **midnight nowcast**, labelled separately: + alerts 18:00–24:00 (B24) or + warning posts 18:00–24:00 (D+24) |
+
+Every gold column must match a feature pattern or the explicit exclusion list, so a new column cannot slip into a model.
+
+**Models and evaluation.** Logistic / linear regression (standardised, median imputation) and gradient-boosted trees, tuned on validation (2025-04-01 → 2025-09-30; national tasks: 2025-07-01 → 2025-09-30, as no night before April 2025 reaches 300 launched), refit on everything before 2025-10-01 and scored once on the test period 2025-10-01 → 2026-11-18 (the last day with LLM coverage, so all sets use the same rows). Baselines: persistence, 7-day mean, climatology (month × weekday, × oblast), and for N1 a "≥ 7 nights since the last massive attack" rule. Metrics: ROC-AUC, PR-AUC, Brier score, log loss and a reliability table; MAE and RMSE for regressions.
+
+Outputs: `gold.model_comparison`, `gold.predictions_<task>`, `gold.reliability`, `gold.model_top_features`, `gold.feature_sets`; one MLflow run per task × set × model; the best set-B models for N1 and O1 registered in Unity Catalog as `workspace.airwar_gold.big_attack_n1` / `night_alert_o1` with alias `champion`.
+
+**Effect checks** ([`scripts/effect_checks.py`](scripts/effect_checks.py)): massive-attack rate by moon-illumination and cloud-cover quarter, compared with the same series shifted by 14–90 days; launches in the 7 nights after vs before diplomacy events, compared with random placebo dates.
+
+## Streaming demo
+
+[`scripts/stream_producer.py`](scripts/stream_producer.py) lands JSON files in `/Volumes/workspace/airwar_bronze/stream/{alerts,weather,af}`. In **replay** mode it walks simulated time hour by hour and writes, per hour, the part of every alert inside that hour (an alert's end is never known early), the next night's weather at 17:00 and the Air Force count at 09:00. In **live** mode it writes the latest Vadimkin CSV alerts, the Open-Meteo forecast for the 24 oblast centres and the Air Force morning summary.
+
+The job `airwar_stream` ([`scripts/stream_score.py`](scripts/stream_score.py)) reads them with Auto Loader (`trigger(availableNow=True)`, the only trigger on serverless), appends to `airwar_bronze.stream_*`, rebuilds the feature rows with the same silver/gold functions used for training, loads the champions by alias and appends to `gold.predictions_live`.
+
+```bash
+python scripts/stream_producer.py --mode replay --from 2026-11-20T00:00 --speed 60   # 1 simulated hour per second
+databricks bundle run airwar_stream                                                  # score what has landed
+python scripts/stream_producer.py --mode live --once && databricks bundle run airwar_stream --params mode=live
+databricks bundle run airwar_stream --params reset=true                              # start a new replay
+```
+
+The AI/BI dashboard "Air attack lakehouse" (pages Tonight, Model, Data) is built by [`scripts/make_dashboard.py`](scripts/make_dashboard.py).
 
 ## Repository layout
 
 ```
 ├── databricks.yml              # Databricks asset bundle (target: dev)
-├── resources/pipeline.job.yml  # Job: bronze_silver_gold → train_baseline
+├── resources/pipeline.job.yml  # Job: bronze_silver_gold → train_* (parallel) → collect, effect_checks
+├── resources/stream.job.yml    # Job: airwar_stream (Auto Loader → scoring)
 ├── requirements.txt
 ├── data_ref/
 │   └── diplomacy_events.csv    # hand-curated diplomatic / military milestones
@@ -251,16 +287,21 @@ Trees cannot extrapolate a level that keeps growing, so the GBT is trained on th
 │   ├── fetch_gdelt.py          # GDELT 1.0 daily export download + UA/RU filter
 │   ├── llm_extract_batch.py    # LLM extraction (Batch API) + Air Force regex parser
 │   ├── run_pipeline.py         # bronze → silver → gold → validation
-│   └── train_baseline.py       # GBT models vs naive baselines, MLflow
+│   ├── train_models.py         # tasks × feature sets × models vs baselines, MLflow, UC registry
+│   ├── effect_checks.py        # moon / cloud / diplomacy checks with placebo dates
+│   ├── stream_producer.py      # replay / live files for the streaming demo
+│   ├── stream_score.py         # Auto Loader + scoring job
+│   └── make_dashboard.py       # AI/BI dashboard definition
 ├── src/pipeline/
 │   ├── io.py                   # Spark session + read/write (Parquet locally, Delta on Databricks)
 │   ├── bronze.py               # raw ingestion with metadata
 │   ├── silver.py               # cleaning, dedup, quarantine, interval merging, incident linking
 │   ├── gold.py                 # national_day and oblast_day feature tables
+│   ├── features.py             # feature sets A, B, C, D, D+, B24, D+24
 │   ├── validation.py           # data-quality checks
 │   ├── reference.py            # oblasts, Russian regions, GDELT columns and FIPS map
 │   └── calendars.py            # UA / RU holidays
-└── tests/test_silver.py        # pytest unit tests for silver logic
+└── tests/                      # pytest: silver logic, Kyiv-time windows, feature sets
 ```
 
 ## Running the pipeline
@@ -316,7 +357,8 @@ llm/kpszsu_daily.csv
 ```bash
 python scripts/run_pipeline.py                         # all steps
 python scripts/run_pipeline.py --only telegram,gold    # selected steps
-python scripts/train_baseline.py --task national,oblast --test-start 2025-10-01
+python scripts/train_models.py --tasks N1,O1 --no-register
+python scripts/effect_checks.py
 pytest tests/
 ```
 
@@ -333,7 +375,7 @@ databricks bundle run airwar_pipeline -t dev
 databricks bundle run airwar_pipeline -t dev --params only=gold,validate
 ```
 
-The job `airwar_pipeline` runs on serverless compute in two tasks: `bronze_silver_gold`, then `train_baseline`. Set `PIPELINE_CATALOG` to use a catalog other than `workspace`.
+The job `airwar_pipeline` runs on serverless compute: `bronze_silver_gold`, then one training task per prediction task in parallel, `collect_results` and `effect_checks`. Set `PIPELINE_CATALOG` to use a catalog other than `workspace`.
 
 ## Conventions and design decisions
 
@@ -353,10 +395,14 @@ Deadline: **10 December 2026**.
 - [x] LLM extraction pipeline with JSON-schema-constrained output and regex cross-check
 - [x] Silver layer: cleaning, deduplication, quarantine, raion-level harmonisation, casualty incident linking
 - [x] Gold layer: `national_day` and `oblast_day` feature tables
-- [x] Baseline GBT models vs naive forecasts, MLflow tracking
-- [x] Databricks asset bundle and job
+- [x] Models for N1, N2, O1, O2, O1L × feature sets (LR + GBT) vs baselines, MLflow tracking, champions in Unity Catalog
+- [x] Forecast at 18:00 vs nowcast at midnight (D+ / D+24)
+- [x] Databricks asset bundle and jobs (`airwar_pipeline`, `airwar_stream`)
+- [x] Effect checks (moon, cloud cover, diplomacy) with placebo dates
+- [x] Streaming demo (replay and live) and AI/BI dashboard (Tonight, Model, Data)
+- [x] Leakage review of features and targets
 - [ ] Extraction accuracy on ~200 hand-labelled posts
-- [ ] Event studies with placebo dates; count regression models
+- [ ] Count regression models
 - [ ] Anomaly detection on daily attack series
 - [ ] AI/BI dashboard, Genie space, presentation
 
