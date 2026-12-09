@@ -1,7 +1,8 @@
 # Slides outline: predicting night air attacks on Ukraine
 
 Presentation: 10 December 2026. About 12 slides, 10–12 minutes.
-Numbers come from Databricks (`workspace.airwar_gold.*`, MLflow experiment `airwar_models`), run of 2026-12-08/09.
+Numbers come from Databricks (`workspace.airwar_gold.*`, MLflow experiment `airwar_models`), final run of 2026-12-09
+(job run 1031587773031250, with the verified diplomacy calendar).
 Test period for every model: report days 2025-10-01 … 2026-11-18. A report day runs 18:00–18:00 Kyiv time and is
 named after its morning. Prediction at 18:00 on day d is for the night that starts then.
 
@@ -81,20 +82,21 @@ named after its morning. Prediction at 18:00 on day d is for the night that star
 
 | Task | Model picked by validation | Test | Best baseline |
 | --- | --- | --- | --- |
-| N1 ≥ 300 at 18:00, ROC-AUC | D+, GBT | 0.44 | rule 7 nights 0.54 |
-| N2 launched, MAE | B, GBT | 104 | 7-day mean **97.6** (mean launched 187.5) |
+| N1 ≥ 300 at 18:00, ROC-AUC | D+, GBT | 0.45 | rule 7 nights 0.54 |
+| N2 launched, MAE | D, GBT | 124 | 7-day mean **97.6** (mean launched 187.5) |
 
-- At 18:00 a massive attack is not predictable from these data. The best test score (D, linear, 0.59)
+- At 18:00 a massive attack is not predictable from these data. The best test score (D, linear, 0.60)
   looked weak on validation, so we do not claim it.
-- N2: the validation pick loses to the 7-day mean. (Set B linear has test MAE 93.9 but was poor on validation.)
+- N2: the validation pick loses to the 7-day mean. With the verified calendar, D looks best on validation (MAE 115)
+  but is worse on test; no set beats the 7-day mean reliably (set B linear has test MAE 93.9 but was poor on validation).
 - Honest message: attack size is a decision of the attacker, not a pattern in our inputs.
 
 ## 9. Forecast at 18:00 vs nowcast at midnight
 
 | Task | 18:00 forecast (A–D, D+ = posts 12:00–18:00) | Midnight nowcast (B24, D+24 = posts 12:00–24:00 + evening alerts) |
 | --- | --- | --- |
-| O1L late-night alert 00:00–07:00, ROC-AUC | B GBT **0.865** (B LR 0.868, D+ 0.861) | B24 GBT **0.892**, D+24 0.876 |
-| N1 massive attack (whole night), ROC-AUC | D+ GBT 0.44 (best on test D LR 0.59) | B24 GBT **0.653**, D+24 LR 0.718 (val pick B24) |
+| O1L late-night alert 00:00–07:00, ROC-AUC | B GBT **0.865** (B LR 0.868, D+ 0.861) | B24 GBT **0.892**, D+24 0.872 |
+| N1 massive attack (whole night), ROC-AUC | D+ GBT 0.45 (best on test D LR 0.60) | B24 GBT **0.653**, D+24 LR 0.719 (val pick B24) |
 | Baselines | O1L 7-day mean 0.853; N1 rule 0.54 | same |
 
 - For O1L the midnight target is only 00:00–07:00, so the evening is known and not predicted.
@@ -107,13 +109,14 @@ named after its morning. Prediction at 18:00 on day d is for the night that star
 
 | Check | Observed | Placebo 90% range | p |
 | --- | --- | --- | --- |
-| Moon: big-attack rate, brightest minus darkest quarter | −0.010 | −0.048 … 0.044 | 0.58 |
+| Moon: big-attack rate, brightest minus darkest quarter | −0.010 | −0.048 … 0.044 | 0.57 |
 | Cloud: big-attack rate, cloudiest minus clearest quarter | +0.024 | −0.046 … 0.014 | 0.04 |
-| Diplomacy, all events: launched 7 nights after − before | +12.6 | −20.1 … 19.3 | 0.28 |
+| Diplomacy, all events (27): launched 7 nights after − before | +13.5 | −20.1 … 19.3 | 0.25 |
 | Talks, summits, calls (14 events) | +26.2 | −27.8 … 27.5 | 0.11 |
 | Ultimatums, sanctions (3 events) | −43.1 | −64.5 … 61.3 | 0.24 |
 
 - Period 2024-07 … 2026-11 (840 nights) for moon/cloud; 2023-01 … 2026-11 for diplomacy. 2,000 placebos each.
+- Diplomacy uses the verified calendar (every event has a source; aid pause moved to 2025-03-04 Kyiv time).
 - Placebo for moon/cloud: the same series shifted 14–90 days (moon: whole lunar months excluded).
 - Cloud is the only p < 0.05 out of five tests and the quarters are not monotone (Q3 highest) → not robust.
 - Visual: dashboard table `effect_placebo` / bars with placebo band.
@@ -124,6 +127,7 @@ named after its morning. Prediction at 18:00 on day d is for the night that star
   into a Unity Catalog volume; Auto Loader ingests; the scorer rebuilds features and scores with the champions.
 - Replay test: 72 hourly alert files + weather + Air Force for 2026-11-20 … 23 → night of 2026-11-23 scored for
   24 oblasts with `night_alert_o1` v1 and `big_attack_n1` v2 (east/front 0.91–0.97, west 0.17–0.22).
+  After the final retrain the champions are `night_alert_o1` v2 and `big_attack_n1` v3 (set B, unchanged by the calendar).
 - Live mode (run 2026-12-09 11:00 Kyiv): latest Vadimkin CSV (1,009 alerts in 3 days, newest 2026-12-08 11:11 UTC),
   Open-Meteo forecast (1,944 hourly rows), Air Force reports (129 and 76 launched on the last two nights)
   → tonight (night ending 2026-12-10): Kharkiv, Donetsk, Zaporizhzhia, Dnipro 0.94; Sumy 0.78, Chernihiv 0.78;
