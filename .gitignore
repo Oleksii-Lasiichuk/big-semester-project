@@ -15,3 +15,7 @@ proposal/proposal.html
 data_ref/diplomacy_candidates.csv
 mlruns/
 PROGRESS.md
+*.zip
+presentation_prep/
+Air Attack Lakehouse*.md
+final_project.pdf

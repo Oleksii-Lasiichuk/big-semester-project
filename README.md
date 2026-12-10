@@ -60,10 +60,12 @@
 - [Tables](#tables)
 - [LLM enrichment of Telegram posts](#llm-enrichment-of-telegram-posts)
 - [Modelling](#modelling)
+- [Streaming demo](#streaming-demo)
 - [Repository layout](#repository-layout)
 - [Running the pipeline](#running-the-pipeline)
 - [Conventions and design decisions](#conventions-and-design-decisions)
 - [Status](#status)
+- [Use of AI assistants](#use-of-ai-assistants)
 - [Related work](#related-work)
 
 ## Motivation
@@ -159,7 +161,7 @@ The same code runs in two modes, switched automatically by [`src/pipeline/io.py`
 | Spark | `local[*]`, Spark 4.0 | serverless compute |
 | Storage | Parquet under `data/lake/<layer>/<table>` | Unity Catalog Delta tables `workspace.airwar_<layer>.<table>` |
 | Raw files | `data/` | `/Volumes/workspace/airwar_bronze/raw` |
-| MLflow | off (results printed) | experiment `/Users/<you>/airwar_baseline` |
+| MLflow | off (results printed) | experiment `/Users/<you>/airwar_models` |
 
 ## Tables
 
@@ -192,8 +194,9 @@ The raw files are kept unchanged, with two extra columns added: `_ingested_at` a
 | Table | Grain | Contents |
 |---|---|---|
 | `national_day` | day, 2022-02-24 → today | Launched / shot down, mean alert share, strikes on Russia by target, civilian casualties, energy strikes, diplomacy signals, GDELT tone; lags 1/2/3/7 and rolling means 3/7/28; moon, darkness, holidays, days since/until diplomatic events, days since the last big (≥ 300) attack; targets `y_next_launched`, `y_next_big_attack`, `y_next_alert_hours_share_avg` |
-| `oblast_day` | day × oblast (24 oblasts, 2022-03-15 → 2026-09-06) | Alert hours (any / share / night), local casualties, energy posts, attack posts, GDELT conflict, night weather; per-oblast lags; lagged national context (`nat_*`); targets `y_next_alert_hours_share`, `y_next_night_alert_hours_share` |
-| `predictions_national`, `predictions_oblast` | test period | Model predictions next to the naive baselines |
+| `oblast_day` | day × oblast (24 oblasts, 2022-03-15 → 2026-12-07) | Alert hours (any / share / night), local casualties, energy posts, attack posts, GDELT conflict, night weather; per-oblast lags; lagged national context (`nat_*`); targets `y_next_alert_hours_share`, `y_next_night_alert_hours_share` |
+| `model_comparison`, `predictions_<task>`, `reliability`, `model_top_features`, `effect_placebo` | test period | Model results next to the baselines, written by `train_models.py` and `effect_checks.py` |
+| `predictions_live` | scoring run × oblast | Written by the streaming job |
 
 Luhansk, Crimea and Sevastopol are left out of `oblast_day`. They are under near-permanent alert, so the alert data says little about them.
 
@@ -389,22 +392,27 @@ The job `airwar_pipeline` runs on serverless compute: `bronze_silver_gold`, then
 
 ## Status
 
-Deadline: **10 December 2026**.
+Done:
 
-- [x] Bronze layer: alerts, Telegram, LLM events, Air Force regex, weather, GDELT
-- [x] LLM extraction pipeline with JSON-schema-constrained output and regex cross-check
-- [x] Silver layer: cleaning, deduplication, quarantine, raion-level harmonisation, casualty incident linking
-- [x] Gold layer: `national_day` and `oblast_day` feature tables
-- [x] Models for N1, N2, O1, O2, O1L × feature sets (LR + GBT) vs baselines, MLflow tracking, champions in Unity Catalog
-- [x] Forecast at 18:00 vs nowcast at midnight (D+ / D+24)
-- [x] Databricks asset bundle and jobs (`airwar_pipeline`, `airwar_stream`)
-- [x] Effect checks (moon, cloud cover, diplomacy) with placebo dates
-- [x] Streaming demo (replay and live) and AI/BI dashboard (Tonight, Model, Data)
+- [x] Bronze, silver and gold layers for all seven sources, 34 of 34 validation checks passing
+- [x] LLM extraction of Telegram posts with a JSON schema and a regex cross-check
+- [x] Models for N1, N2, O1, O1L and O2 on feature sets A–D+ (LR and GBT) against baselines, tracked in MLflow, champions in Unity Catalog
+- [x] Forecast at 18:00 vs nowcast at midnight
+- [x] Effect checks (moon, cloud cover, diplomacy) against placebo dates
 - [x] Leakage review of features and targets
+- [x] Databricks asset bundle with the `airwar_pipeline` and `airwar_stream` jobs
+- [x] Streaming demo (replay and live) and the AI/BI dashboard (Tonight, Model, Data)
+- [x] Report ([`report/REPORT.md`](report/REPORT.md)) and presentation
+
+Not done:
+
 - [ ] Extraction accuracy on ~200 hand-labelled posts
-- [ ] Count regression models
-- [ ] Anomaly detection on daily attack series
-- [ ] AI/BI dashboard, Genie space, presentation
+- [ ] Count models for the number launched
+- [ ] Genie space over the gold tables
+
+## Use of AI assistants
+
+Coding help, the Claude Haiku extraction of Telegram posts, drafting.
 
 ## Related work
 
