@@ -51,6 +51,34 @@
 
 ---
 
+## In short
+
+Every evening in Ukraine people ask the same thing: will there be an alert tonight, and will it be a big attack? We checked how much of the answer is already in the data at 18:00.
+
+We joined seven sources from February 2022 to December 2026 into one lakehouse: 206k official air-raid alerts, 202k Telegram posts (Air Force, @ssternenko, @lachentyt), 45k events extracted from those posts by Claude Haiku, Air Force counts of launched drones and missiles, night weather for 27 oblast centres, 15.6M GDELT news events (16 GB raw) and a sourced calendar of 42 diplomatic events. PySpark turns them into bronze, silver and gold tables that pass all 34 data checks. The same code runs on a laptop and on Databricks, where one job trains the models and another scores tonight from streamed files.
+
+Each model was chosen on 2025 validation data and scored once on a period it never saw, 1 October 2025 to 18 November 2026.
+
+| Question | Answer | Model | Best simple rule |
+|---|---|---:|---:|
+| Will my oblast have a night alert (at least 1 h between 18:00 and 07:00)? | yes | ROC-AUC 0.887 | 0.874, 7-day mean |
+| How many hours of alert tomorrow? | within 1.5 h | MAE 1.51 h | 1.63 h, 7-day mean |
+| Will tonight be a massive attack (300+ drones and missiles), asked at 18:00? | no | ROC-AUC 0.45 | 0.54, 7 nights since the last one |
+| The same, asked at midnight | partly | ROC-AUC 0.65\* | 0.54 |
+| Do the moon, clouds or diplomacy change attack size? | no clear effect against 2,000 placebo dates each | | |
+
+What we learned:
+
+- An oblast's alerts over the last weeks explain most of tonight. News, GDELT, diplomacy and Telegram warnings added nothing on top (ROC-AUC 0.875 to 0.893 for every richer feature set).
+- The size of an attack is the attacker's decision. Only 10 nights with 300+ launched fell in the training period, while 13% of test nights reached it, against 3.9% in training. We fixed the 300 threshold before looking at the data, and we would not do that again.
+- \* The Air Force gives one count per night, so at midnight the model already sees the start of the attack it predicts. We report 0.65 as an upper bound.
+
+The product is a Databricks dashboard. Its main page gives the probability of a night alert in every oblast for tonight, refreshed by a streaming job that uses the same feature code as training.
+
+<p align="center"><img src="assets/report/dashboard_tonight.png" width="820" alt="Tonight page of the dashboard, night of 9 to 10 December 2026"></p>
+
+---
+
 ## Contents
 
 - [Motivation](#motivation)
@@ -402,7 +430,7 @@ Done:
 - [x] Leakage review of features and targets
 - [x] Databricks asset bundle with the `airwar_pipeline` and `airwar_stream` jobs
 - [x] Streaming demo (replay and live) and the AI/BI dashboard (Tonight, Model, Data)
-- [x] Report ([`report/REPORT.md`](report/REPORT.md)) and presentation
+- [x] Presentation
 
 Not done:
 
